@@ -19,7 +19,8 @@ permissions:
   # grant at least what the called workflow asks for.
   pull-requests: write
 
-# Never run two applies at once, and never cancel one mid-flight.
+# Never run two applies at once, and never cancel one mid-flight. The apply job
+# additionally shares the `prod` group with the site deploy job (see below).
 concurrency:
   group: terraform-apply-prod
   cancel-in-progress: false
@@ -44,6 +45,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     environment: prod-infra
+    # Shared with the deploy job in deploy-site.yml: an apply and a deploy never
+    # run at the same time (a deploy mid-apply can see half-created resources).
+    concurrency:
+      group: prod
+      cancel-in-progress: false
     defaults:
       run:
         working-directory: infrastructure/prod

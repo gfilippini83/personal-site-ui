@@ -28,6 +28,8 @@ permissions:
   contents: read
   id-token: write
 
+# One deploy run at a time, in order. The deploy job additionally shares the
+# `prod` group with the Terraform apply job (see below).
 concurrency:
   group: deploy-site-prod
   cancel-in-progress: false
@@ -82,6 +84,11 @@ jobs:
     environment:
       name: prod
       url: https://fairwayfishfusion.com
+    # Shared with the apply job in terraform-apply.yml: an apply and a deploy never
+    # run at the same time (a deploy mid-apply can see half-created resources).
+    concurrency:
+      group: prod
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v7
 
