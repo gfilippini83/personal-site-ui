@@ -2,7 +2,7 @@ import type { Role } from "@/content/experience";
 
 export function RoleCard({ role }: { role: Role }) {
   return (
-    <article className="grid gap-4 sm:grid-cols-[9rem_1fr] sm:gap-8">
+    <article className="grid gap-4 sm:grid-cols-[9rem_1fr] sm:gap-8 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-12">
       <p className="text-sm text-muted sm:pt-1">
         {role.start} – {role.end}
       </p>

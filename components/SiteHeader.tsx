@@ -9,7 +9,7 @@ const nav = [
 
 export function SiteHeader() {
   return (
-    <header className="mx-auto flex w-full max-w-2xl items-center justify-between px-6 py-8">
+    <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 lg:px-10 py-8">
       <Link href="/" className="font-semibold tracking-tight hover:text-accent">
         {profile.name}
       </Link>

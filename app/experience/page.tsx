@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { RoleCard } from "@/components/RoleCard";
+import { Section } from "@/components/Section";
 import { credentials, roles, skills } from "@/content/experience";
 
 export const metadata: Metadata = {
@@ -9,22 +10,19 @@ export const metadata: Metadata = {
 
 export default function ExperiencePage() {
   return (
-    <div className="space-y-16 pt-8">
+    <div className="space-y-16 pt-8 lg:space-y-20 lg:pt-12">
       <header className="space-y-2">
         <h1 className="text-3xl font-semibold tracking-tight">Experience</h1>
         <p className="text-muted">7+ years of backend and platform engineering, most of it on AWS.</p>
       </header>
 
-      <div className="space-y-14">
+      <div className="space-y-14 lg:space-y-16">
         {roles.map((role) => (
           <RoleCard key={role.company} role={role} />
         ))}
       </div>
 
-      <section className="space-y-5" aria-labelledby="skills">
-        <h2 id="skills" className="text-xl font-semibold tracking-tight">
-          Skills
-        </h2>
+      <Section id="skills" title="Skills">
         <dl className="space-y-4">
           {skills.map((s) => (
             <div key={s.group} className="grid gap-1 sm:grid-cols-[9rem_1fr] sm:gap-8">
@@ -33,19 +31,16 @@ export default function ExperiencePage() {
             </div>
           ))}
         </dl>
-      </section>
+      </Section>
 
-      <section className="space-y-4" aria-labelledby="credentials">
-        <h2 id="credentials" className="text-xl font-semibold tracking-tight">
-          Certifications &amp; education
-        </h2>
+      <Section id="credentials" title="Certifications & education">
         <ul className="list-disc space-y-1.5 pl-5 marker:text-line">
           {credentials.certifications.map((c) => (
             <li key={c}>{c}</li>
           ))}
           <li>{credentials.education}</li>
         </ul>
-      </section>
+      </Section>
     </div>
   );
 }

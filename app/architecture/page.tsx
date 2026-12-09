@@ -45,7 +45,7 @@ const sections = [
 
 export default function ArchitecturePage() {
   return (
-    <div className="space-y-12 pt-8">
+    <div className="space-y-12 pt-8 lg:pt-12">
       <header className="space-y-2">
         <h1 className="text-3xl font-semibold tracking-tight">Architecture</h1>
         <p className="text-muted">
@@ -57,12 +57,9 @@ export default function ArchitecturePage() {
         </p>
       </header>
 
-      {/* The diagram is wider than the text column on large screens. */}
-      <div className="lg:-mx-24">
-        <ArchitectureDiagram />
-      </div>
+      <ArchitectureDiagram />
 
-      <div className="space-y-10">
+      <div className="grid gap-10 lg:grid-cols-2 lg:gap-x-12 lg:gap-y-14">
         {sections.map((s) => (
           <section key={s.title} className="space-y-3" aria-labelledby={slug(s.title)}>
             <h2 id={slug(s.title)} className="text-xl font-semibold tracking-tight">
