@@ -70,6 +70,28 @@ variable "github_repo" {
   }
 }
 
+variable "github_owner_id" {
+  description = "Numeric ID of the repo owner (GET /repos/{owner}/{repo} -> owner.id). Part of the OIDC sub for repos created after 2026-07-15."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = var.github_owner_id == "" || length(regexall("^[0-9]+$", var.github_owner_id)) > 0
+    error_message = "github_owner_id must be numeric."
+  }
+}
+
+variable "github_repository_id" {
+  description = "Numeric ID of the repo (GET /repos/{owner}/{repo} -> id). Part of the OIDC sub for repos created after 2026-07-15."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = var.github_repository_id == "" || length(regexall("^[0-9]+$", var.github_repository_id)) > 0
+    error_message = "github_repository_id must be numeric."
+  }
+}
+
 variable "github_deploy_environment" {
   description = "GitHub environment used by the site deploy job."
   type        = string

@@ -341,12 +341,13 @@ Hosted zone $0.50/mo, budget free, ACM free, S3 and CloudFront pennies (the free
 
 | Workflow | Trigger | What it does | AWS role (OIDC `sub`) |
 |---|---|---|---|
-| `terraform-plan.yml` | push to any branch except `main` touching `infrastructure/**`; manual; `workflow_call` | fmt check → init → validate → plan, posted to the job summary | `…-github-terraform-plan`: `ref:refs/heads/*`. ReadOnlyAccess plus writing the state lock file. |
+| `terraform-plan.yml` | push to any branch except `main` touching `infrastructure/**`; PR opened/reopened; manual; `workflow_call` | fmt check → init → validate → plan, posted to the job summary **and as one PR comment that's updated on each run** (rendered by `.github/scripts/render-plan-report.sh`) | `…-github-terraform-plan`: `ref:refs/heads/*` and `pull_request`. ReadOnlyAccess plus writing the state lock file. |
 | `terraform-apply.yml` | push to `main` touching `infrastructure/**`; manual | Calls the plan workflow (saves `tfplan`), then applies **that saved plan** in the `prod-infra` environment, only if there are changes | `…-github-terraform-apply`: `environment:prod-infra`. AdministratorAccess. |
 | `deploy-site.yml` | push to `main` touching the app; manual (optional `release` input = rollback) | lint → build → upload artifact; then in the `prod` environment: `scripts/deploy.sh publish` (or `activate` for rollback) | `…-github-site-deploy`: `environment:prod`. Site bucket, release KVS and invalidation only. |
 
 Notes:
 - When a job declares `environment:`, GitHub's OIDC `sub` becomes `repo:<repo>:environment:<name>` instead of the branch. So the powerful roles are reachable only from jobs in those environments, and environment protection rules (required reviewers, allowed branches) gate them.
+- **Subject format:** repos created after 2026-07-15 get GitHub's immutable OIDC subject, `repo:<owner>@<owner_id>/<repo>@<repo_id>:…`, and can't opt out. This repo's IDs (owner `38674373`, repo `1490496119`) are pinned in `terraform.tfvars`, so a deleted-and-recreated repo with the same name can't assume the roles.
 - **Bootstrapping:** the roles are created by the first local `terraform apply`. After that, CI manages everything, including its own roles.
 - One-time GitHub setup: create the `prod` and `prod-infra` environments (restrict both to `main`; add yourself as required reviewer on `prod-infra`). Required reviewers on a private repo need a paid GitHub plan. Set the repo variable `BUDGET_ALERT_EMAILS` (JSON list) so CI plans match local ones.
 - The saved-plan artifact is kept 1 day. It contains no secrets, but on a public repo any signed-in user can download artifacts.
