@@ -17,8 +17,9 @@ variable "oidc_provider_arn" {
 variable "subjects" {
   description = <<-EOT
     Allowed GitHub OIDC `sub` claims (wildcards allowed), for example:
-      repo:owner/name:ref:refs/heads/*      any branch push
-      repo:owner/name:environment:prod      jobs that declare `environment: prod`
+      repo:owner/name:ref:refs/heads/*                     classic format
+      repo:owner@123/name@456:ref:refs/heads/*             immutable (ID-based) format
+      repo:owner@123/name@456:environment:prod             jobs with `environment: prod`
     Note: a job that declares an environment always presents the environment form.
   EOT
   type        = list(string)

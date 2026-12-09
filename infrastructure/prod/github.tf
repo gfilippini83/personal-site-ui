@@ -2,16 +2,25 @@
 #
 # | Role            | Who can assume it (OIDC sub)                       | Permissions                                   |
 # |-----------------|-----------------------------------------------------|-----------------------------------------------|
-# | terraform-plan  | any branch push: repo:<repo>:ref:refs/heads/*       | ReadOnlyAccess + write the state lock file    |
+# | terraform-plan  | any branch push: <sub prefix>:ref:refs/heads/*      | ReadOnlyAccess + write the state lock file    |
 # | terraform-apply | jobs in the `prod-infra` GitHub environment         | AdministratorAccess                           |
 # | site-deploy     | jobs in the `prod` GitHub environment               | site bucket, release KVS, invalidations only  |
+#
+# <sub prefix> is repo:<owner>@<owner_id>/<repo>@<repo_id> (GitHub's immutable
+# subject format, default for repos created after 2026-07-15).
 #
 # The first apply has to run locally: these roles don't exist until it does.
 
 locals {
   github_name_prefix = "${local.name}-github"
-  github_sub_prefix  = "repo:${var.github_repo}"
-  state_bucket_arn   = "arn:aws:s3:::${var.state_bucket}"
+  github_owner       = split("/", var.github_repo)[0]
+  github_name        = try(split("/", var.github_repo)[1], "")
+  # Immutable (ID-based) subject when IDs are set, classic name-based otherwise.
+  github_sub_prefix = (var.github_owner_id != "" && var.github_repository_id != ""
+    ? "repo:${local.github_owner}@${var.github_owner_id}/${local.github_name}@${var.github_repository_id}"
+    : "repo:${var.github_repo}"
+  )
+  state_bucket_arn = "arn:aws:s3:::${var.state_bucket}"
 }
 
 module "github_oidc" {

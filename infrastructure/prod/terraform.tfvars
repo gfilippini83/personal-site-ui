@@ -15,8 +15,14 @@ email_hardening             = true
 enable_github_oidc          = true
 create_github_oidc_provider = true
 github_repo                 = "gfilippini83/personal-site-ui"
-github_deploy_environment   = "prod"
-github_infra_environment    = "prod-infra"
+# Repos created after 2026-07-15 get immutable, ID-based OIDC subjects:
+#   repo:<owner>@<owner_id>/<repo>@<repo_id>:...
+# Pinning the IDs also means a deleted-and-recreated repo with the same name
+# can't inherit these roles.
+github_owner_id           = "38674373"
+github_repository_id      = "1490496119"
+github_deploy_environment = "prod"
+github_infra_environment  = "prod-infra"
 
 state_bucket = "fff-tfstate-720181230008"
 
