@@ -80,7 +80,7 @@ data "aws_iam_policy_document" "site_deploy" {
 
   statement {
     sid       = "WriteReleases"
-    actions   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+    actions   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject", "s3:ListBucket"]
     resources = ["${module.site_bucket.bucket_arn}/*"]
   }
 
