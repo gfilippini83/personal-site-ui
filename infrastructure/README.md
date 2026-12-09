@@ -86,7 +86,7 @@ After the first local apply has created the OIDC roles:
 
 | Workflow | When |
 |---|---|
-| Terraform plan | push to any non-`main` branch touching `infrastructure/**` |
+| Terraform plan | push to any non-`main` branch touching `infrastructure/**`, or PR opened; comments the plan on the open PR |
 | Terraform apply | push to `main` touching `infrastructure/**`: plan, then apply that plan (in `prod-infra`) |
 | Deploy site | push to `main` touching the app; run manually with `release` to roll back |
 

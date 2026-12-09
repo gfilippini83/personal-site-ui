@@ -2,7 +2,7 @@
 #
 # | Role            | Who can assume it (OIDC sub)                       | Permissions                                   |
 # |-----------------|-----------------------------------------------------|-----------------------------------------------|
-# | terraform-plan  | any branch push: <sub prefix>:ref:refs/heads/*      | ReadOnlyAccess + write the state lock file    |
+# | terraform-plan  | branch pushes + PR events (<sub prefix>:ref:refs/heads/*, :pull_request) | ReadOnlyAccess + write the state lock file    |
 # | terraform-apply | jobs in the `prod-infra` GitHub environment         | AdministratorAccess                           |
 # | site-deploy     | jobs in the `prod` GitHub environment               | site bucket, release KVS, invalidations only  |
 #
@@ -45,10 +45,13 @@ module "github_terraform_plan" {
   source = "../modules/github-oidc-role"
   count  = var.enable_github_oidc ? 1 : 0
 
-  role_name           = "${local.github_name_prefix}-terraform-plan"
-  description         = "GitHub Actions: terraform plan (read-only)"
-  oidc_provider_arn   = module.github_oidc[0].arn
-  subjects            = ["${local.github_sub_prefix}:ref:refs/heads/*"]
+  role_name         = "${local.github_name_prefix}-terraform-plan"
+  description       = "GitHub Actions: terraform plan (read-only)"
+  oidc_provider_arn = module.github_oidc[0].arn
+  subjects = [
+    "${local.github_sub_prefix}:ref:refs/heads/*", # branch pushes
+    "${local.github_sub_prefix}:pull_request",     # PR opened/reopened (same-repo only)
+  ]
   managed_policy_arns = ["arn:aws:iam::aws:policy/ReadOnlyAccess"]
   inline_policies     = { "terraform-state-lock" = data.aws_iam_policy_document.terraform_plan.json }
 }

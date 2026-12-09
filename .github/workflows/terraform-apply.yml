@@ -9,11 +9,15 @@ on:
     paths:
       - "infrastructure/**"
       - ".github/workflows/terraform-*.yml"
+      - ".github/scripts/render-plan-report.sh"
   workflow_dispatch:
 
 permissions:
   contents: read
   id-token: write
+  # The reusable plan workflow declares this (for PR comments); a caller must
+  # grant at least what the called workflow asks for.
+  pull-requests: write
 
 # Never run two applies at once, and never cancel one mid-flight.
 concurrency:

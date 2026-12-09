@@ -341,7 +341,7 @@ Hosted zone $0.50/mo, budget free, ACM free, S3 and CloudFront pennies (the free
 
 | Workflow | Trigger | What it does | AWS role (OIDC `sub`) |
 |---|---|---|---|
-| `terraform-plan.yml` | push to any branch except `main` touching `infrastructure/**`; manual; `workflow_call` | fmt check → init → validate → plan, posted to the job summary | `…-github-terraform-plan`: `ref:refs/heads/*`. ReadOnlyAccess plus writing the state lock file. |
+| `terraform-plan.yml` | push to any branch except `main` touching `infrastructure/**`; PR opened/reopened; manual; `workflow_call` | fmt check → init → validate → plan, posted to the job summary **and as one PR comment that's updated on each run** (rendered by `.github/scripts/render-plan-report.sh`) | `…-github-terraform-plan`: `ref:refs/heads/*` and `pull_request`. ReadOnlyAccess plus writing the state lock file. |
 | `terraform-apply.yml` | push to `main` touching `infrastructure/**`; manual | Calls the plan workflow (saves `tfplan`), then applies **that saved plan** in the `prod-infra` environment, only if there are changes | `…-github-terraform-apply`: `environment:prod-infra`. AdministratorAccess. |
 | `deploy-site.yml` | push to `main` touching the app; manual (optional `release` input = rollback) | lint → build → upload artifact; then in the `prod` environment: `scripts/deploy.sh publish` (or `activate` for rollback) | `…-github-site-deploy`: `environment:prod`. Site bucket, release KVS and invalidation only. |
 

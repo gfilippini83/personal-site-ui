@@ -1,13 +1,23 @@
 name: Terraform plan
 
 # Plan-only. Runs on every push to a non-main branch that touches infrastructure,
-# on demand, and as the first stage of "Terraform apply" (workflow_call).
+# when a PR is opened/reopened, on demand, and as the first stage of
+# "Terraform apply" (workflow_call). When the branch has an open PR, the plan is
+# posted as a single PR comment that's updated on every run.
 on:
   push:
     branches-ignore: [main]
     paths:
       - "infrastructure/**"
       - ".github/workflows/terraform-*.yml"
+      - ".github/scripts/render-plan-report.sh"
+  # Only open/reopen: later pushes to the branch are covered by `push` above.
+  pull_request:
+    types: [opened, reopened]
+    paths:
+      - "infrastructure/**"
+      - ".github/workflows/terraform-*.yml"
+      - ".github/scripts/render-plan-report.sh"
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -23,6 +33,7 @@ on:
 permissions:
   contents: read
   id-token: write # OIDC token for AWS
+  pull-requests: write # plan comment
 
 env:
   AWS_REGION: us-east-1
@@ -36,6 +47,8 @@ env:
 jobs:
   plan:
     name: Plan (prod)
+    # Fork PRs get no OIDC token or write access; skip them rather than fail.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 20
     concurrency:
@@ -82,21 +95,45 @@ jobs:
             *) exit "$code" ;;
           esac
 
-      - name: Job summary
+      - name: Render report
         if: always()
+        env:
+          HEAD_REF: ${{ github.head_ref || github.ref_name }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          {
-            echo "### Terraform plan: prod (\`${GITHUB_REF_NAME}\` @ \`${GITHUB_SHA::7}\`)"
-            echo
-            echo "**$(grep -E '^(Plan:|No changes\.)' plan.log | head -1 || echo 'Plan did not complete')**"
-            echo
-            echo '<details><summary>Full plan</summary>'
-            echo
-            echo '```'
-            sed -n '/Terraform will perform/,$p' plan.log | head -c 60000
-            echo '```'
-            echo '</details>'
-          } >> "$GITHUB_STEP_SUMMARY"
+          "$GITHUB_WORKSPACE/.github/scripts/render-plan-report.sh" plan.log "${{ steps.plan.outcome }}" > report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+
+      # Posts on the branch's open PR, editing the previous plan comment if there is one.
+      - name: Comment on pull request
+        if: always() && (github.event_name == 'pull_request' || github.ref_name != 'main')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            pr="$PR_NUMBER"
+          else
+            pr="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --state open \
+              --json number --jq '.[0].number // empty')"
+          fi
+          if [[ -z "$pr" ]]; then
+            echo "No open PR for $BRANCH; skipping comment."
+            exit 0
+          fi
+          marker='<!-- terraform-plan:prod -->'
+          comment_id="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$pr/comments" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -1)"
+          if [[ -n "$comment_id" ]]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$comment_id" -F body=@report.md > /dev/null
+            echo "Updated plan comment on PR #$pr"
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$pr/comments" -F body=@report.md > /dev/null
+            echo "Posted plan comment on PR #$pr"
+          fi
 
       - name: Upload plan
         if: inputs.upload_plan && steps.plan.outputs.has_changes == 'true'
