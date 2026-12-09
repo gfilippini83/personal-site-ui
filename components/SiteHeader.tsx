@@ -4,6 +4,7 @@ import { profile } from "@/content/profile";
 const nav = [
   { href: "/experience/", label: "Experience" },
   { href: "/projects/", label: "Projects" },
+  { href: "/architecture/", label: "Architecture" },
 ];
 
 export function SiteHeader() {

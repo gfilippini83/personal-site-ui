@@ -6,6 +6,7 @@
   --muted: #5d655f;
   --line: #d9ddd8;
   --accent: #1f7a5a;
+  --card: #ffffff;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -15,6 +16,7 @@
     --muted: #9aa39d;
     --line: #2a302c;
     --accent: #5cc79b;
+    --card: #151a17;
   }
 }
 
@@ -24,6 +26,7 @@
   --color-muted: var(--muted);
   --color-line: var(--line);
   --color-accent: var(--accent);
+  --color-card: var(--card);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -31,6 +34,11 @@
 body {
   background: var(--background);
   color: var(--foreground);
+}
+
+/* Stop the page scrolling behind an open modal (the photo viewer). */
+html:has(dialog[open]) {
+  overflow: hidden;
 }
 
 :focus-visible {

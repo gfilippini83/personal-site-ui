@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { projects } from "@/content/projects";
 
@@ -27,6 +28,11 @@ export default function ProjectsPage() {
             </h2>
             <p className="leading-relaxed">{p.description}</p>
             <p className="text-sm text-muted">{p.tags.join(" · ")}</p>
+            {p.detailsHref && (
+              <Link href={p.detailsHref} className="inline-block text-sm font-medium text-accent hover:underline">
+                See how it&apos;s built →
+              </Link>
+            )}
           </li>
         ))}
       </ul>
