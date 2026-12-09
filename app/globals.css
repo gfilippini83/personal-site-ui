@@ -7,6 +7,11 @@
   --line: #d9ddd8;
   --accent: #1f7a5a;
   --card: #ffffff;
+
+  /* Background texture: line work (contours/grid), a soft accent glow and film grain. */
+  --texture-line: rgb(31 80 60 / 0.16);
+  --texture-glow: rgb(31 122 90 / 0.07);
+  --texture-grain-opacity: 0.05;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -17,6 +22,10 @@
     --line: #2a302c;
     --accent: #5cc79b;
     --card: #151a17;
+
+    --texture-line: rgb(150 205 178 / 0.11);
+    --texture-glow: rgb(92 199 155 / 0.08);
+    --texture-grain-opacity: 0.07;
   }
 }
 
@@ -31,9 +40,91 @@
   --font-mono: var(--font-geist-mono);
 }
 
+/*
+ * Scale the whole type/spacing system up on very wide viewports. A 4K monitor at
+ * 1x scaling is ~3840 CSS px wide, where 16px text and a 64rem column look tiny.
+ * Nothing changes below 1920px; above it the root size grows smoothly to 24px.
+ * Built on 1rem (the browser default), so a reader's own font-size setting still wins.
+ */
+html {
+  font-size: clamp(1rem, 1rem + (100vw - 1920px) * 0.004, 1.5rem);
+}
+
 body {
-  background: var(--background);
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, var(--texture-glow), transparent 70%) fixed,
+    var(--background);
   color: var(--foreground);
+}
+
+/*
+ * Fixed texture layers behind all content: line work on ::before, film grain on
+ * ::after. The line work is tinted with a CSS colour and cut out by a mask, so one
+ * asset works in light and dark mode. It eases off (but doesn't vanish) behind the
+ * centre column so body text stays easy to read.
+ */
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+body::before {
+  --texture-fade: radial-gradient(ellipse 65% 85% at 50% 40%, rgb(0 0 0 / 0.35) 30%, black 100%);
+  background-color: var(--texture-line);
+  mask-image: var(--texture-fade), var(--texture-lines);
+  mask-size: 100% 100%, var(--texture-size);
+  mask-repeat: no-repeat, repeat;
+  mask-composite: intersect, add;
+}
+
+body::after {
+  opacity: var(--texture-grain-opacity);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Topographic contours: a tiling map of hills and valleys. */
+html[data-texture="topo"] body::before {
+  --texture-lines: url("/textures/topo.svg");
+  --texture-size: 900px 900px;
+}
+
+/* Engineering graph paper: minor lines every 24px, major every 120px. */
+html[data-texture="grid"] body::before {
+  /* Fade first, intersected with the union of the four line layers beneath it. */
+  mask-image:
+    var(--texture-fade),
+    linear-gradient(to right, rgb(0 0 0 / 0.45) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(0 0 0 / 0.45) 1px, transparent 1px),
+    linear-gradient(to right, black 1px, transparent 1px),
+    linear-gradient(to bottom, black 1px, transparent 1px);
+  mask-size:
+    100% 100%,
+    24px 24px,
+    24px 24px,
+    120px 120px,
+    120px 120px;
+  mask-repeat: no-repeat, repeat, repeat, repeat, repeat;
+  mask-composite: intersect, add, add, add, add;
+}
+
+/* Mottled stone: large soft clouds of light and shade under heavier grain. */
+html[data-texture="stone"] body::before {
+  background-color: transparent;
+  mask: none;
+  opacity: 0.32;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1600' height='1000'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.0028 0.0042' numOctaves='5' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0.55  0 0 0 0 0.8  0 0 0 0 0.68  0 0 0 1.2 -0.5'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E");
+  background-size: cover;
+  background-position: center;
+}
+
+html[data-texture="stone"] body::after {
+  opacity: calc(var(--texture-grain-opacity) * 1.6);
 }
 
 /* Stop the page scrolling behind an open modal (the photo viewer). */

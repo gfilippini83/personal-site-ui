@@ -35,10 +35,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang="en" data-texture="topo" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
         <SiteHeader />
-        <main className="mx-auto w-full max-w-2xl flex-1 px-6 pb-16">{children}</main>
+        <main className="mx-auto w-full max-w-5xl flex-1 px-6 lg:px-10 pb-24">{children}</main>
         <SiteFooter />
       </body>
     </html>
