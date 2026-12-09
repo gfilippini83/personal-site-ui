@@ -1,0 +1,119 @@
+name: Deploy site
+
+# Build the static export, upload it as an immutable release
+# (s3://<bucket>/releases/<sha>/), point CloudFront at it, invalidate, verify.
+# Run manually with a release ID to roll back to an earlier release.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - "components/**"
+      - "content/**"
+      - "public/**"
+      - "package.json"
+      - "package-lock.json"
+      - "next.config.ts"
+      - "tsconfig.json"
+      - "scripts/deploy.sh"
+      - ".github/workflows/deploy-site.yml"
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Rollback: release ID to make live (see `scripts/deploy.sh list`). Leave empty to build and deploy this commit."
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-site-prod
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: us-east-1
+  NODE_VERSION: "24"
+  DEPLOY_ROLE_ARN: arn:aws:iam::720181230008:role/fairwayfishfusion-com-github-site-deploy
+
+jobs:
+  build:
+    name: Build
+    if: ${{ !inputs.release }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      release_id: ${{ steps.release.outputs.id }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Release ID
+        id: release
+        run: echo "id=${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
+
+      - run: npm ci
+      - run: npm run lint
+
+      - name: Build
+        run: npm run build
+        env:
+          SITE_RELEASE: ${{ steps.release.outputs.id }}
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: site-${{ steps.release.outputs.id }}
+          path: out/
+          retention-days: 7
+          if-no-files-found: error
+
+  deploy:
+    name: Deploy (prod)
+    needs: build
+    # Runs after a successful build, or alone for a rollback (build skipped).
+    if: ${{ !cancelled() && !failure() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: prod
+      url: https://fairwayfishfusion.com
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ env.DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - uses: actions/download-artifact@v8
+        if: ${{ !inputs.release }}
+        with:
+          name: site-${{ needs.build.outputs.release_id }}
+          path: out
+
+      - name: Publish and activate
+        if: ${{ !inputs.release }}
+        run: scripts/deploy.sh publish "$RELEASE_ID"
+        env:
+          RELEASE_ID: ${{ needs.build.outputs.release_id }}
+          SKIP_BUILD: "1"
+          OUT_DIR: out
+
+      - name: Roll back
+        if: ${{ inputs.release }}
+        run: scripts/deploy.sh activate "$ROLLBACK_RELEASE"
+        env:
+          ROLLBACK_RELEASE: ${{ inputs.release }}
+
+      - name: Job summary
+        if: success()
+        run: |
+          echo "Live: **${RELEASE_ID:-$ROLLBACK_RELEASE}** at https://fairwayfishfusion.com" >> "$GITHUB_STEP_SUMMARY"
+        env:
+          RELEASE_ID: ${{ needs.build.outputs.release_id }}
+          ROLLBACK_RELEASE: ${{ inputs.release }}

@@ -1,0 +1,108 @@
+name: Terraform plan
+
+# Plan-only. Runs on every push to a non-main branch that touches infrastructure,
+# on demand, and as the first stage of "Terraform apply" (workflow_call).
+on:
+  push:
+    branches-ignore: [main]
+    paths:
+      - "infrastructure/**"
+      - ".github/workflows/terraform-*.yml"
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      upload_plan:
+        description: Upload the saved plan as an artifact for a later apply job.
+        type: boolean
+        default: false
+    outputs:
+      has_changes:
+        description: "'true' when the plan contains changes."
+        value: ${{ jobs.plan.outputs.has_changes }}
+
+permissions:
+  contents: read
+  id-token: write # OIDC token for AWS
+
+env:
+  AWS_REGION: us-east-1
+  TF_VERSION: 1.17.3
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+  # JSON list, e.g. ["you@example.com"]. Unset = no budget (matches local default).
+  TF_VAR_budget_alert_emails: ${{ vars.BUDGET_ALERT_EMAILS || '[]' }}
+  PLAN_ROLE_ARN: arn:aws:iam::720181230008:role/fairwayfishfusion-com-github-terraform-plan
+
+jobs:
+  plan:
+    name: Plan (prod)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: terraform-plan-${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: true
+    outputs:
+      has_changes: ${{ steps.plan.outputs.has_changes }}
+    defaults:
+      run:
+        working-directory: infrastructure/prod
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+
+      - name: Format check
+        run: terraform fmt -check -recursive ..
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ env.PLAN_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Init
+        run: terraform init
+
+      - name: Validate
+        run: terraform validate
+
+      - name: Plan
+        id: plan
+        run: |
+          set +e
+          terraform plan -lock-timeout=5m -no-color -detailed-exitcode -out=tfplan > plan.log 2>&1
+          code=$?
+          set -e
+          cat plan.log
+          case "$code" in
+            0) echo "has_changes=false" >> "$GITHUB_OUTPUT" ;;
+            2) echo "has_changes=true" >> "$GITHUB_OUTPUT" ;;
+            *) exit "$code" ;;
+          esac
+
+      - name: Job summary
+        if: always()
+        run: |
+          {
+            echo "### Terraform plan: prod (\`${GITHUB_REF_NAME}\` @ \`${GITHUB_SHA::7}\`)"
+            echo
+            echo "**$(grep -E '^(Plan:|No changes\.)' plan.log | head -1 || echo 'Plan did not complete')**"
+            echo
+            echo '<details><summary>Full plan</summary>'
+            echo
+            echo '```'
+            sed -n '/Terraform will perform/,$p' plan.log | head -c 60000
+            echo '```'
+            echo '</details>'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload plan
+        if: inputs.upload_plan && steps.plan.outputs.has_changes == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: tfplan-prod
+          path: infrastructure/prod/tfplan
+          retention-days: 1
+          if-no-files-found: error

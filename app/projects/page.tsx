@@ -1,0 +1,35 @@
+import type { Metadata } from "next";
+import { projects } from "@/content/projects";
+
+export const metadata: Metadata = {
+  title: "Projects",
+  description: "Things I've built outside of work.",
+};
+
+export default function ProjectsPage() {
+  return (
+    <div className="space-y-12 pt-8">
+      <header className="space-y-2">
+        <h1 className="text-3xl font-semibold tracking-tight">Projects</h1>
+        <p className="text-muted">Things I&apos;ve built outside of work.</p>
+      </header>
+      <ul className="space-y-8">
+        {projects.map((p) => (
+          <li key={p.name} className="space-y-2">
+            <h2 className="text-lg font-semibold tracking-tight">
+              {p.href ? (
+                <a href={p.href} target="_blank" rel="noopener noreferrer" className="hover:text-accent">
+                  {p.name} ↗
+                </a>
+              ) : (
+                p.name
+              )}
+            </h2>
+            <p className="leading-relaxed">{p.description}</p>
+            <p className="text-sm text-muted">{p.tags.join(" · ")}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

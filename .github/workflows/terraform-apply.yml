@@ -1,0 +1,70 @@
+name: Terraform apply
+
+# Plan, then apply exactly that saved plan. Runs on merge/push to main that
+# touches infrastructure, or on demand. The apply job runs in the `prod-infra`
+# GitHub environment: add required reviewers there to gate applies manually.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "infrastructure/**"
+      - ".github/workflows/terraform-*.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+# Never run two applies at once, and never cancel one mid-flight.
+concurrency:
+  group: terraform-apply-prod
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: us-east-1
+  TF_VERSION: 1.17.3
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+  APPLY_ROLE_ARN: arn:aws:iam::720181230008:role/fairwayfishfusion-com-github-terraform-apply
+
+jobs:
+  plan:
+    uses: ./.github/workflows/terraform-plan.yml
+    with:
+      upload_plan: true
+
+  apply:
+    name: Apply (prod)
+    needs: plan
+    if: needs.plan.outputs.has_changes == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: prod-infra
+    defaults:
+      run:
+        working-directory: infrastructure/prod
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ env.APPLY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Init
+        run: terraform init
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: tfplan-prod
+          path: infrastructure/prod
+
+      # Applying a saved plan: no -auto-approve needed, and Terraform refuses if
+      # the state changed since the plan was made.
+      - name: Apply
+        run: terraform apply -lock-timeout=5m -no-color tfplan
