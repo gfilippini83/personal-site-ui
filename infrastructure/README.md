@@ -2,17 +2,26 @@
 
 ```
 infrastructure/
-├── modules/                  reusable, provider-less modules
-│   ├── route53-zone/         zone, CAA, apex MX/SPF/DMARC, registration NS delegation
-│   ├── ses-domain-identity/  SES domain identity, DKIM CNAMEs, custom MAIL FROM records
-│   ├── acm-certificate/      DNS-validated cert
-│   ├── s3-static-bucket/     private origin bucket
-│   ├── cloudfront-static-site/  OAC, viewer-request function, distribution, bucket policy, alias records
-│   ├── github-oidc-provider/ GitHub Actions OIDC provider
-│   ├── github-oidc-role/     generic OIDC-trusted role (used for plan / apply / deploy)
-│   └── budget-alert/         monthly cost budget
 └── prod/                     the only environment; values in terraform.tfvars
 ```
+
+The modules live in [`gfilippini83/terraform-modules`](https://github.com/gfilippini83/terraform-modules)
+and are pinned by tag (`?ref=v1.0.0`), so they can be shared with other sites:
+
+| Module | Used for |
+|---|---|
+| `route53-zone` | zone, CAA, apex MX/SPF/DMARC, registration NS delegation |
+| `ses-domain-identity` | SES domain identity, DKIM CNAMEs, custom MAIL FROM records |
+| `acm-certificate` | DNS-validated cert |
+| `s3-static-bucket` | private origin bucket |
+| `cloudfront-static-site` | OAC, viewer-request function, distribution, bucket policy, alias records |
+| `github-oidc-provider` | GitHub Actions OIDC provider |
+| `github-oidc-role` | generic OIDC-trusted role (used for plan / apply / deploy) |
+| `budget-alert` | monthly cost budget |
+
+To upgrade, bump every `?ref=` in `prod/*.tf` together, then `terraform init -upgrade` and plan.
+`terraform init` clones the modules over HTTPS; if that repository is private, see its README
+for local and CI access.
 
 Everything runs in account `720181230008` (`prod`, under the `Workloads` OU), region `us-east-1`.
 The provider refuses to run against any other account.

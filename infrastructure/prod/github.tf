@@ -24,7 +24,7 @@ locals {
 }
 
 module "github_oidc" {
-  source = "../modules/github-oidc-provider"
+  source = "git::https://github.com/gfilippini83/terraform-modules.git//modules/github-oidc-provider?ref=v1.0.0"
   count  = var.enable_github_oidc ? 1 : 0
 
   create = var.create_github_oidc_provider
@@ -42,7 +42,7 @@ data "aws_iam_policy_document" "terraform_plan" {
 }
 
 module "github_terraform_plan" {
-  source = "../modules/github-oidc-role"
+  source = "git::https://github.com/gfilippini83/terraform-modules.git//modules/github-oidc-role?ref=v1.0.0"
   count  = var.enable_github_oidc ? 1 : 0
 
   role_name         = "${local.github_name_prefix}-terraform-plan"
@@ -59,7 +59,7 @@ module "github_terraform_plan" {
 # ---- terraform apply --------------------------------------------------------
 
 module "github_terraform_apply" {
-  source = "../modules/github-oidc-role"
+  source = "git::https://github.com/gfilippini83/terraform-modules.git//modules/github-oidc-role?ref=v1.0.0"
   count  = var.enable_github_oidc ? 1 : 0
 
   role_name           = "${local.github_name_prefix}-terraform-apply"
@@ -110,7 +110,7 @@ data "aws_iam_policy_document" "site_deploy" {
 }
 
 module "github_site_deploy" {
-  source = "../modules/github-oidc-role"
+  source = "git::https://github.com/gfilippini83/terraform-modules.git//modules/github-oidc-role?ref=v1.0.0"
   count  = var.enable_github_oidc ? 1 : 0
 
   role_name         = "${local.github_name_prefix}-site-deploy"

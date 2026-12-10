@@ -13,7 +13,7 @@
 |---|---|---|
 | AC1 | The local instance runs with no errors | `npm run dev` serves every route with no errors in the terminal or browser console; `npm run lint` and `npm run build` pass clean |
 | AC2 | The landing page has a short bio and links to the other pages, GitHub, LinkedIn, etc. | `/` renders the bio, links to `/experience/` (and `/projects/`), and links to GitHub, LinkedIn, the resume and email |
-| AC3 | All infrastructure is in Terraform: reusable modules in `./infrastructure/modules/`, consumed by the `./infrastructure/prod/` root and configured via `terraform.tfvars` | `terraform fmt -check -recursive`, `terraform validate` and `terraform plan` run clean in `prod/` |
+| AC3 | All infrastructure is in Terraform: reusable modules in [`terraform-modules`](https://github.com/gfilippini83/terraform-modules) (originally `./infrastructure/modules/`), consumed by the `./infrastructure/prod/` root and configured via `terraform.tfvars` | `terraform fmt -check -recursive`, `terraform validate` and `terraform plan` run clean in `prod/` |
 | AC4 | Boilerplate providers, pinned to account `720181230008` | `allowed_account_ids` set; provider versions pinned in `versions.tf` |
 | AC5 | S3 bucket for the UI | A private bucket served only through CloudFront (Origin Access Control) |
 | AC6 | CloudFront distribution | Serves `fairwayfishfusion.com` and `www.` over HTTPS |

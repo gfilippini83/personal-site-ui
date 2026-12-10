@@ -1,5 +1,5 @@
 module "dns" {
-  source = "../modules/route53-zone"
+  source = "git::https://github.com/gfilippini83/terraform-modules.git//modules/route53-zone?ref=v1.0.0"
 
   domain_name                 = var.domain_name
   manage_registered_domain_ns = var.manage_registered_domain_ns
@@ -9,7 +9,7 @@ module "dns" {
 }
 
 module "ses" {
-  source = "../modules/ses-domain-identity"
+  source = "git::https://github.com/gfilippini83/terraform-modules.git//modules/ses-domain-identity?ref=v1.0.0"
   count  = var.enable_ses ? 1 : 0
 
   domain_name = var.domain_name
@@ -17,7 +17,7 @@ module "ses" {
 }
 
 module "certificate" {
-  source = "../modules/acm-certificate"
+  source = "git::https://github.com/gfilippini83/terraform-modules.git//modules/acm-certificate?ref=v1.0.0"
 
   domain_name               = var.domain_name
   subject_alternative_names = [local.www_host]
@@ -25,13 +25,13 @@ module "certificate" {
 }
 
 module "site_bucket" {
-  source = "../modules/s3-static-bucket"
+  source = "git::https://github.com/gfilippini83/terraform-modules.git//modules/s3-static-bucket?ref=v1.0.0"
 
   bucket_name = local.bucket_name
 }
 
 module "cdn" {
-  source = "../modules/cloudfront-static-site"
+  source = "git::https://github.com/gfilippini83/terraform-modules.git//modules/cloudfront-static-site?ref=v1.0.0"
 
   name                        = local.name
   aliases                     = local.aliases
@@ -45,7 +45,7 @@ module "cdn" {
 }
 
 module "budget" {
-  source = "../modules/budget-alert"
+  source = "git::https://github.com/gfilippini83/terraform-modules.git//modules/budget-alert?ref=v1.0.0"
   count  = length(var.budget_alert_emails) > 0 ? 1 : 0
 
   name         = "${local.name}-monthly"
