@@ -36,3 +36,8 @@ output "github_role_arns" {
     site_deploy     = module.github_site_deploy[0].arn
   } : null
 }
+
+output "ses_smtp_endpoint" {
+  description = "SES SMTP host for Gmail \"Send mail as\" (port 587, TLS). Null when enable_ses = false."
+  value       = var.enable_ses ? module.ses[0].smtp_endpoint : null
+}

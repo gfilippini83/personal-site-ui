@@ -156,7 +156,7 @@ export const profile = {
       href: "https://www.linkedin.com/in/garrett-filippini-a27b90209/",
       icon: "linkedin",
     },
-    { label: "Email", href: "mailto:gfilippini4@gmail.com", icon: "email" },
+    { label: "Email", href: "mailto:garrett@fairwayfishfusion.com", icon: "email" },
     // TODO(Q5): add { label: "Resume", href: "/resume.pdf", icon: "resume" } once a
     // phone-redacted public/resume.pdf exists.
   ] satisfies SocialLink[],

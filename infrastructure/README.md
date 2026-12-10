@@ -3,7 +3,8 @@
 ```
 infrastructure/
 ├── modules/                  reusable, provider-less modules
-│   ├── route53-zone/         zone, CAA, SPF/DMARC/null-MX, registration NS delegation
+│   ├── route53-zone/         zone, CAA, apex MX/SPF/DMARC, registration NS delegation
+│   ├── ses-domain-identity/  SES domain identity, DKIM CNAMEs, custom MAIL FROM records
 │   ├── acm-certificate/      DNS-validated cert
 │   ├── s3-static-bucket/     private origin bucket
 │   ├── cloudfront-static-site/  OAC, viewer-request function, distribution, bucket policy, alias records
