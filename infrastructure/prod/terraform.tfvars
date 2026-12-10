@@ -15,7 +15,7 @@ manage_registered_domain_ns = true
 # SPF only needs ImprovMX. Tighten dmarc_policy once mail is flowing cleanly.
 mx_records   = ["10 mx1.improvmx.com", "20 mx2.improvmx.com"]
 spf_includes = ["spf.improvmx.com"]
-dmarc_policy = "none"
+dmarc_policy = "reject"
 enable_ses   = true
 
 # GitHub Actions OIDC roles (plan / apply / deploy). See .github/workflows/.
