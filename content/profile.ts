@@ -42,7 +42,7 @@ export const profile = {
   origin: [
     "Before it was a portfolio, fairwayfishfusion.com was a blog I ran about the two things that fill my weekends: golf and fly fishing. The name was the whole pitch: fairways and fish, fused into one site.",
     "In Colorado the two fit together better than you'd think. A morning tee time and an evening on a river is about as good as a summer day gets. I wrote about both: rounds and courses, rivers and the flies that worked, and the trips where the clubs and the fly rod rode in the same car.",
-    "They have more in common than they look. Both reward patience and reading conditions: wind and green speed on the course, water levels and what's hatching on the river. Most days come down to small adjustments rather than one perfect swing or cast, and that habit has carried over to engineering more than I expected.",
+    "They have more in common than initially may appear. Both reward patience and reading conditions: wind and green speed on the course, water levels and what's hatching on the river. Most days come down to small adjustments rather than one perfect swing or cast, and that habit has carried over to engineering more than I expected.",
     "The blog has since retired, but the name stuck. The domain is my professional home now, and the photos below prove the hobbies haven't gone anywhere. Lately there's even been more saltwater than I planned on.",
   ],
 
