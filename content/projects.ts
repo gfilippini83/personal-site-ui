@@ -16,4 +16,11 @@ export const projects: Project[] = [
     detailsHref: "/architecture/",
     tags: ["Next.js", "Tailwind", "Terraform", "CloudFront", "S3", "GitHub Actions"],
   },
+  {
+    name: "blulakemgmt.com",
+    description:
+      "Marketing site for Blue Lake Management, a management, capital and advisory firm. Built on the same architecture as this site and deployed into its own AWS account from the shared Terraform modules, with versioned, atomic releases and rollbacks, plus inbound mail through ImprovMX and outbound through Amazon SES.",
+    href: "https://blulakemgmt.com",
+    tags: ["Next.js", "Tailwind", "Terraform", "CloudFront", "S3", "SES", "GitHub Actions"],
+  },
 ];
