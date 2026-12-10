@@ -41,10 +41,28 @@ variable "manage_registered_domain_ns" {
   default     = false
 }
 
-variable "email_hardening" {
-  description = "Publish SPF -all, DMARC p=reject and a null MX (the domain sends no mail)."
+variable "mx_records" {
+  description = "Apex MX records (\"<priority> <host>\"). Empty = null MX, the domain accepts no mail."
+  type        = list(string)
+  default     = []
+}
+
+variable "spf_includes" {
+  description = "Domains included in the apex SPF record. Empty = \"v=spf1 -all\"."
+  type        = list(string)
+  default     = []
+}
+
+variable "dmarc_policy" {
+  description = "DMARC policy: none, quarantine or reject."
+  type        = string
+  default     = "reject"
+}
+
+variable "enable_ses" {
+  description = "Verify the domain in SES for sending (DKIM + custom MAIL FROM records)."
   type        = bool
-  default     = true
+  default     = false
 }
 
 variable "enable_github_oidc" {

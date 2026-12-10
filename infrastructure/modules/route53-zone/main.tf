@@ -12,33 +12,67 @@ resource "aws_route53_record" "caa" {
   records = [for issuer in var.caa_issuers : "0 issue \"${issuer}\""]
 }
 
-# The domain sends no mail: tell receivers to reject anything claiming to be from it.
+# Mail records. With the defaults (no mx_records, no spf_includes, DMARC reject)
+# the domain neither sends nor receives mail, which blocks spoofing of it.
+
+locals {
+  spf_record = length(var.spf_includes) == 0 ? "v=spf1 -all" : join(" ", concat(
+    ["v=spf1"],
+    [for i in var.spf_includes : "include:${i}"],
+    ["~all"],
+  ))
+
+  # Strict DKIM alignment (SES signs as the apex). Relaxed SPF alignment, since
+  # SES's bounce (MAIL FROM) domain is a subdomain of the apex.
+  dmarc_record = join("; ", compact([
+    "v=DMARC1",
+    "p=${var.dmarc_policy}",
+    "sp=${var.dmarc_policy}",
+    "adkim=s",
+    "aspf=r",
+    var.dmarc_rua == null ? "" : "rua=mailto:${var.dmarc_rua}",
+  ]))
+}
+
 resource "aws_route53_record" "spf" {
-  count   = var.email_hardening ? 1 : 0
   zone_id = aws_route53_zone.this.zone_id
   name    = var.domain_name
   type    = "TXT"
   ttl     = 3600
-  records = ["v=spf1 -all"]
+  records = [local.spf_record]
 }
 
 resource "aws_route53_record" "dmarc" {
-  count   = var.email_hardening ? 1 : 0
   zone_id = aws_route53_zone.this.zone_id
   name    = "_dmarc.${var.domain_name}"
   type    = "TXT"
   ttl     = 3600
-  records = ["v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s"]
+  records = [local.dmarc_record]
 }
 
-# RFC 7505 null MX: the domain accepts no mail.
-resource "aws_route53_record" "null_mx" {
-  count   = var.email_hardening ? 1 : 0
+# Inbound mail servers, or an RFC 7505 null MX ("accepts no mail") when none are set.
+resource "aws_route53_record" "mx" {
   zone_id = aws_route53_zone.this.zone_id
   name    = var.domain_name
   type    = "MX"
   ttl     = 3600
-  records = ["0 ."]
+  records = length(var.mx_records) > 0 ? var.mx_records : ["0 ."]
+}
+
+# These records used to be optional (count = var.email_hardening ? 1 : 0).
+moved {
+  from = aws_route53_record.spf[0]
+  to   = aws_route53_record.spf
+}
+
+moved {
+  from = aws_route53_record.dmarc[0]
+  to   = aws_route53_record.dmarc
+}
+
+moved {
+  from = aws_route53_record.null_mx[0]
+  to   = aws_route53_record.mx
 }
 
 # Adopts the existing registration (no purchase). Destroying this resource only

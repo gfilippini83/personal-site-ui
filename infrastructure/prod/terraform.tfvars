@@ -9,7 +9,14 @@ price_class = "PriceClass_100"
 
 # Option A: the registration has been transferred into this account.
 manage_registered_domain_ns = true
-email_hardening             = true
+
+# Email: ImprovMX receives and forwards to Gmail; SES sends (Gmail "Send mail as"
+# over SES SMTP). SES records live on mail.<domain> and *._domainkey, so the apex
+# SPF only needs ImprovMX. Tighten dmarc_policy once mail is flowing cleanly.
+mx_records   = ["10 mx1.improvmx.com", "20 mx2.improvmx.com"]
+spf_includes = ["spf.improvmx.com"]
+dmarc_policy = "none"
+enable_ses   = true
 
 # GitHub Actions OIDC roles (plan / apply / deploy). See .github/workflows/.
 enable_github_oidc          = true

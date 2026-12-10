@@ -3,7 +3,17 @@ module "dns" {
 
   domain_name                 = var.domain_name
   manage_registered_domain_ns = var.manage_registered_domain_ns
-  email_hardening             = var.email_hardening
+  mx_records                  = var.mx_records
+  spf_includes                = var.spf_includes
+  dmarc_policy                = var.dmarc_policy
+}
+
+module "ses" {
+  source = "../modules/ses-domain-identity"
+  count  = var.enable_ses ? 1 : 0
+
+  domain_name = var.domain_name
+  zone_id     = module.dns.zone_id
 }
 
 module "certificate" {
