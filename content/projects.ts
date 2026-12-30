@@ -4,10 +4,20 @@ export type Project = {
   href?: string;
   /** Internal page with more detail, e.g. the architecture write-up. */
   detailsHref?: string;
+  /** Link text for detailsHref. Defaults to "See how it's built". */
+  detailsLabel?: string;
   tags: string[];
 };
 
 export const projects: Project[] = [
+  {
+    name: "Streaming Postgres and Kafka into ClickHouse",
+    description:
+      "A real-time analytics pipeline on synthetic data: Postgres CDC and a Kafka topic flow from two locked-down EC2 instances into ClickHouse Cloud through ClickPipes, then materialized views re-sort and roll up the data for fast queries. The write-up includes the SQL, the measurements, and the course and labs I studied from.",
+    detailsHref: "/projects/clickhouse-pipeline/",
+    detailsLabel: "Read the write-up",
+    tags: ["ClickHouse", "ClickPipes", "Kafka", "Postgres CDC", "Terraform", "EC2"],
+  },
   {
     name: "fairwayfishfusion.com",
     description:
